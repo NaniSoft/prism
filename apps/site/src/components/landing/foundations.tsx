@@ -11,10 +11,25 @@ import { Bento01 } from '@nanisoft/prism-ui/blocks/bento-01'
  * It is site apparatus rather than a Block. A foundations gallery is one site's
  * way of presenting its own tokens, and a Block shaped by this page would be a
  * Block no consumer could use.
+ *
+ * **The cells hug their content.** `Bento01` lays its grid with the default
+ * stretch and sets each card to full height, which is the right answer for a
+ * set of cells a caller composed to share a row height and the wrong answer
+ * here: the radius cell holds one row of squares beside a motion cell holding
+ * three readouts, so the stretch left the radius card a cavern with its content
+ * huddled at the top. This band passes layout classes through `Bento01`'s
+ * `className`, which lands on the `Section` the Block renders, reaching the
+ * grid slot to set `items-start` and the cell cards to drop the full height, so
+ * each card on this page is exactly as tall as what it holds. That is layout
+ * only, which is the one thing that `className` is for, and no colour, padding
+ * or type step moves with it. The stretch remains `Bento01`'s own default for
+ * every other caller, and the empty ground under a shorter card is the page
+ * showing through rather than a card body with nothing in it.
  */
 export function Foundations() {
   return (
     <Bento01
+      className="[&_[data-slot=bento-01-grid]]:items-start [&_[data-slot=bento-01-cell]>*]:h-auto"
       headingLevel="h2"
       title="The foundations underneath"
       description="A neutral base and seven pastels, one type ladder, one radius scale and two laws of motion. Every step below is the token a component reads, not a sample of it."
@@ -24,7 +39,7 @@ export function Foundations() {
           span: 'lg',
           title: 'Type',
           body: (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
               <span className="text-3xl font-semibold tracking-tight">Display 600</span>
               <span className="text-xl font-semibold tracking-tight">Title 600</span>
               <span className="text-base">Body 400, the reading size</span>
@@ -57,7 +72,7 @@ export function Foundations() {
           span: 'md',
           title: 'Motion',
           body: (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
               {/*
                 The band's own rule is that every value is drawn in the component
                 that uses it, and the motion cell was the one holding that rule

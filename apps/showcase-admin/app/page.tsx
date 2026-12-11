@@ -42,6 +42,8 @@ export default function OverviewRoute() {
 
         <Stats01
           headingLevel="h2"
+          headingAlign="start"
+          size="compact"
           eyebrow="November so far"
           title="The four numbers"
           stats={[

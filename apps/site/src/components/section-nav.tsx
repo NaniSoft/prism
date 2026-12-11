@@ -33,6 +33,13 @@ import type { NavEntry, NavItem, NavSection } from '@/lib/nav'
  * information is invented to mark it. The pair used is `sidebar-primary` on
  * `sidebar-accent`, both of which the contrast gate holds, and it is the only
  * filled element in the rail.
+ *
+ * **No link in this rail prefetches.** The rail renders on every documentation
+ * page and lists the whole projected tree, so a viewport-triggered prefetch
+ * per link asks the router for every route the site has, on every page, for a
+ * navigation a reader makes one click of at a time. Clicking still resolves
+ * the route on demand; what stops is the storm of speculative requests behind
+ * a rail nobody has read yet.
  */
 export function SectionNav({
   sections,
@@ -66,6 +73,7 @@ function NavGroup({
       {group.url ? (
         <Link
           href={group.url}
+          prefetch={false}
           aria-current={currentUrl === group.url ? 'page' : undefined}
           className={headingClass(active)}
         >
@@ -139,6 +147,7 @@ function PageLink({ item, currentUrl }: { item: NavItem; currentUrl: string }) {
   return (
     <Link
       href={item.url}
+      prefetch={false}
       aria-current={current ? 'page' : undefined}
       className={current ? CURRENT_LINK : LINK}
     >

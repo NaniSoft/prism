@@ -17,7 +17,7 @@
   },
   "scripts": {
     "copy-changelogs": "node scripts/copy-changelogs.mjs",
-    "predev": "pnpm copy-changelogs && pnpm --filter @nanisoft/prism-tokens build && pnpm --filter @nanisoft/prism-ui build && pnpm --filter @nanisoft/prism-llms build && pnpm --filter @nanisoft/prism-mcp-server build && node ../../scripts/dev-cache-guard.mjs && node scripts/generate-demos.mjs && node scripts/generate-api.mjs",
+    "predev": "node scripts/predev.mjs",
     "dev": "next dev --turbopack",
     "prebuild": "pnpm copy-changelogs && pnpm --filter @nanisoft/prism-tokens build && pnpm --filter @nanisoft/prism-llms build && pnpm --filter @nanisoft/prism-mcp-server build && node scripts/generate-demos.mjs && node scripts/generate-api.mjs",
     "build": "next build",

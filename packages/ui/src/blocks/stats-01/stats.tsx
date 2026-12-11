@@ -1,7 +1,12 @@
 import { Card, CardContent } from '../../components/ui/card'
 import { CtaLink } from '../../components/ui/cta-link'
 import { Metric } from '../../components/ui/metric'
-import { Section, SectionHeading, type HeadingLevel } from '../../components/ui/section'
+import {
+  Section,
+  SectionHeading,
+  type HeadingLevel,
+  type SectionSize,
+} from '../../components/ui/section'
 import { Sparkline } from '../../components/ui/sparkline'
 import type { MetricSpec } from '../../lib/spec'
 
@@ -28,6 +33,40 @@ export type Stats01Props = {
   stats: MetricSpec[]
   /** Heading level for the section title. See `HeadingLevel`. */
   headingLevel?: HeadingLevel
+  /**
+   * Where the section title sits. Defaults to `center`.
+   *
+   * `center` is a landing band's arrangement: a page whose job is to persuade
+   * opens the band with its title centred above the figures, and the Blocks
+   * those pages compose centre together. Omitting the prop keeps that default,
+   * so a landing composition renders exactly what it rendered before this prop
+   * existed. `start` keeps the heading flush left, which is the arrangement
+   * `DESIGN.md` gives an operate surface, a console among them: a reader there
+   * is working down the page rather than deciding about it, and a centred
+   * heading over a row of working figures reads as a landing band that landed
+   * in the middle of the console. An app or console composition passes `start`;
+   * a landing band keeps `center`.
+   *
+   * `SectionHeading` spells its flush-left arm `left`, and this prop spells the
+   * same arm `start`: a Block composed at the start of an operate surface's
+   * reading order is what the caller is deciding, and `start` is the word the
+   * flex pair the heading renders through already uses. The Block forwards
+   * `start` as `left` and `center` as `center`, so the two spellings name one
+   * decision in two vocabularies rather than two decisions in one.
+   */
+  headingAlign?: 'start' | 'center'
+  /**
+   * The section's vertical size, forwarded to `Section`. Defaults to `default`.
+   *
+   * `default` is a landing band's rhythm, and omitting the prop keeps it, so a
+   * landing composition renders exactly what it rendered before this prop
+   * existed. `compact` is one step of the same scale down, for the Block inside
+   * a working surface: a console that opens with this row does not also owe
+   * the reader a landing band's worth of empty section padding above its
+   * figures. The vocabulary is `Section`'s own rather than a second spelling,
+   * forwarded whole.
+   */
+  size?: SectionSize
 }
 
 /**
@@ -93,19 +132,46 @@ function assertMetrics(metrics: readonly MetricSpec[]): void {
  * The period is the caller's words, carried by the `hint` and the delta formatter,
  * and no period member exists.
  *
+ * **The heading centres by default, and a console passes `start`.** The centred
+ * title is the landing tier's arrangement and the default keeps it, so the
+ * landing pages that compose this Block centre with the rest of their roster
+ * and render byte for byte what they rendered before `headingAlign` existed.
+ * `DESIGN.md` gives an operate surface the flush-left heading instead, because
+ * a reader working a console is deciding nothing about the band and a centred
+ * title over working figures reads as two unrelated pieces. A console
+ * composition passes `headingAlign="start"` and a landing band keeps the
+ * default: the tier the Block is composed into decides, not the Block.
+ *
+ * **Each tile reads its name first.** A row of stat cards is scanned by name,
+ * each card found by what it measures before its figure is read, so every tile
+ * passes `labelFirst` to `Metric` and the name lands above the figure with the
+ * delta and its hint under it. That is the arrangement `Metric` reserves for
+ * exactly this surface, and it is what keeps a long delta in the caller's own
+ * words from sitting between a figure and the name that says what the figure
+ * was, which is how a tile otherwise reads as a figure, a sentence, and then
+ * its subject. The slots each line renders through are unchanged in either
+ * order; only the sequence a reader meets them in moves.
+ *
  * It is a server Component: no hook, no state and no client code.
  */
-export function Stats01({ eyebrow, title, stats, headingLevel = 'h2' }: Stats01Props) {
+export function Stats01({
+  eyebrow,
+  title,
+  stats,
+  headingLevel = 'h2',
+  headingAlign = 'center',
+  size = 'default',
+}: Stats01Props) {
   assertMetrics(stats)
 
   return (
-    <Section>
+    <Section size={size}>
       {title ? (
         <SectionHeading
           as={headingLevel}
           eyebrow={eyebrow}
           title={title}
-          align="center"
+          align={headingAlign === 'start' ? 'left' : 'center'}
           className="mb-10"
         />
       ) : null}
@@ -127,6 +193,7 @@ export function Stats01({ eyebrow, title, stats, headingLevel = 'h2' }: Stats01P
                 <Metric
                   value={metric.value}
                   label={metric.label}
+                  labelFirst
                   delta={metric.delta}
                   deltaFormat={deltaWords === undefined ? undefined : () => deltaWords}
                   hint={metric.hint}

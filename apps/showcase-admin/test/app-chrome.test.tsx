@@ -32,6 +32,6 @@ describe('the console showcase', () => {
     expect(wash).not.toBeNull()
     const planes = container.querySelectorAll('[data-slot="aurora-wash-plane"]')
     expect(planes.length).toBe(3)
-    expect(planes[0].className).toContain('bg-primary/(--veil-soft)')
+    expect(planes[0].className).toContain('bg-primary/(--veil-light)')
   })
 })

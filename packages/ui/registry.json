@@ -3286,7 +3286,6 @@
       "type": "registry:component",
       "dependencies": [
         "@tsparticles/engine",
-        "@tsparticles/slim",
         "clsx",
         "tailwind-merge"
       ],

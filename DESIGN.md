@@ -827,7 +827,8 @@ to transparent, is always `aria-hidden`, and is never applied to text.
 
 **Translucency names a step of the veil scale.** No component writes a raw alpha
 at a call site: a wash fades to `veil-faint`, an aurora plane carries `light`,
-`soft` or `whisper`, the veil between a figure and its copy is `quiet`, the bar
+`soft` or `whisper` at `subtle` intensity and `quiet`, `light` or `soft` at
+`present`, the veil between a figure and its copy is `quiet`, the bar
 that turns to glass on scroll is `glass`, a modal's scrim is `scrim`, and the
 cover that all but hides the page is `cover`. Before the scale existed, four
 surfaces that meant the same thing wore four hand-picked numbers, and the fourth
@@ -3595,10 +3596,14 @@ asserted.
 **An arrival is bound to the reader's own scroll.** A section a reader scrolls
 to may meet them rather than sitting there all along, and the meeting is the
 reader's own motion continued rather than a new one started for them. It is the
-only motion in the system that may begin from an invisible state, and
-everything about how it is authored follows from whose motion it is: no script
-decides when it plays, no clock can play it early, and no browser is left
-holding content it cannot reveal.
+only motion in the system that may begin from a dimmed state, at partial
+opacity rather than from invisible: an entry from zero measured as content
+that had not loaded, with landing band headings half-faded at the fold edge
+and gone in a full-page capture, so a section is never below readable opacity
+at any scroll position its arrival can pause at. Everything about how it is
+authored follows from whose motion it is: no script decides when it plays, no
+clock can play it early, and no browser is left holding content it cannot
+reveal.
 
 The distinction is not a rationalisation for ornament, and the test for which
 one a motion is is falsifiable: **stop the animation. Is the figure still true
@@ -3654,10 +3659,10 @@ role is a decision somebody can retune.
 | Token | Value | What it is the translucency of |
 | --- | --- | --- |
 | `--veil-faint` | 5% | a wash separating a figure from its ground |
-| `--veil-whisper` | 10% | the outermost aurora plane, holding the middle |
-| `--veil-soft` | 15% | the answering aurora plane, a series colour |
-| `--veil-light` | 20% | the leading aurora plane, the pack's primary |
-| `--veil-quiet` | 40% | the veil that stills a figure behind copy |
+| `--veil-whisper` | 10% | the outermost aurora plane at `subtle`, holding the middle |
+| `--veil-soft` | 15% | an aurora plane: answering at `subtle`, holding at `present` |
+| `--veil-light` | 20% | an aurora plane: leading at `subtle`, answering at `present` |
+| `--veil-quiet` | 40% | the leading aurora plane at `present`, the pack's primary; also the veil that stills a figure behind copy |
 | `--veil-glass` | 72% | the bar, once the reader has scrolled |
 | `--veil-scrim` | 80% | a modal's scrim, blurring what it covers |
 | `--veil-cover` | 90% | a cover that all but hides the page |
@@ -3702,9 +3707,10 @@ first paint, and the animation only ever moves something already visible. A
 reader with scripting off, a slow connection, a print stylesheet, a crawler, or
 a browser that never runs the animation at all sees the whole drawing. This is
 why a consumer needs no exception to enable the `hidden-state` gate: the
-ambient layer authors no hidden state, and the one hidden state the package
-does author is the reveal layer's, which holds its own claims below and cannot
-strand anything, because no script exists to strand it.
+ambient layer authors no hidden state, and the one dimmed entry state the
+package does author is the reveal layer's, which holds its own claims below
+and cannot strand anything below readable opacity, because no script exists to
+strand it and no scroll position pauses it at zero.
 
 **Reduced motion removes the movement, not the figure.** The
 `prefers-reduced-motion` block at the foot of `packages/ui/src/styles.css` is one
@@ -3792,19 +3798,20 @@ reader could not hurry would be a wait the reader did not cause.
 
 **The whole rule lives behind a capability check.** An animation whose timeline
 fails to resolve pauses at its first keyframe, and a reveal's first keyframe is
-the invisible one. Every reveal and rail selector therefore sits inside a
-`@supports` block naming the timeline it needs, and `scripts/check-motion.mjs`
-fails on one that does not, so a browser without the timeline is handed no rule
-at all rather than half of one, and gets the visible page.
+the dimmed, risen one, at partial opacity rather than at zero. Every reveal
+and rail selector therefore sits inside a `@supports` block naming the timeline
+it needs, and `scripts/check-motion.mjs` fails on one that does not, so a
+browser without the timeline is handed no rule at all rather than half of one,
+and gets the visible page at rest.
 
 **The content exists from the first paint.** The reveal is a style the browser
 resolves, not a state a script flips: the section is in the document, complete,
 from the first paint, and a crawler, a print stylesheet and a reader with
-scripting off all meet it. This is the difference between the one hidden state
-this layer authors and the hidden state the ambient layer refuses, and it is
-why a consumer's `hidden-state` gate still needs no exception: the gate reads
-the consumer's own CSS, and the package's one hidden state is inert rather than
-armed.
+scripting off all meet it. This is the difference between the one dimmed entry
+state this layer authors and the hidden state the ambient layer refuses, and
+it is why a consumer's `hidden-state` gate still needs no exception: the gate
+reads the consumer's own CSS, and the package's one dimmed entry state is inert
+rather than armed, and readable at every point of its range.
 
 **A section that has finished entering is simply present.** The reveal plays
 across a section's entry and holds at its end. It never runs again, and a

@@ -44,7 +44,8 @@ export interface MetricProps extends Omit<ComponentProps<'div'>, 'children'> {
    */
   value: ReactNode
   /**
-   * What the figure measures, read under it rather than above it.
+   * What the figure measures. Read under the figure by default, and above it
+   * when `labelFirst` is passed.
    *
    * Required, because a figure with nothing saying what it is is a number a
    * reader has to guess the meaning of, which is the one thing a headline figure
@@ -75,11 +76,32 @@ export interface MetricProps extends Omit<ComponentProps<'div'>, 'children'> {
    */
   deltaFormat?: (value: number) => ReactNode
   /**
-   * The line under the label, for whatever the caller wants said about the
-   * figure: the period it covers, the source it came from, the caveat that
-   * matters this week.
+   * The last line, under the label in either order, for whatever the caller
+   * wants said about the figure: the period it covers, the source it came
+   * from, the caveat that matters this week.
    */
   hint?: ReactNode
+  /**
+   * Read the name first: the label, then the figure with its unit, then the
+   * delta and the hint. Defaults to `false`, which is the value-first order
+   * this Component's JSDoc states.
+   *
+   * The exception is for a surface scanned by name, a row or a grid of cards
+   * where every card is found by what it measures before its figure is read.
+   * There, a delta carried in the caller's own words sitting between the figure
+   * and the name makes the card read as a figure, a sentence, and only then
+   * what the figure was, so the name is read last and at a different height on
+   * every card. Reading the name first holds every name on one line and puts
+   * the sentence under the number it describes. `Stats01` passes it for every
+   * tile it draws, because a stat card is that surface.
+   *
+   * The cost is the reading the default exists for: the figure lands second,
+   * behind its name, so a lone figure that should land first keeps the default,
+   * and a column a reader scans for its figures rather than its names keeps it
+   * too. The two orders are one prop apart and a page that mixes them card by
+   * card has made the figures in its grid answer two different questions.
+   */
+  labelFirst?: boolean
 }
 
 /**
@@ -94,6 +116,18 @@ export interface MetricProps extends Omit<ComponentProps<'div'>, 'children'> {
  * dashboard row is scanned by the figures and settled by the names, and a caller
  * who wants a column of named figures is looking for a table rather than for
  * this.
+ *
+ * **`labelFirst` names the one exception to that order, and the default does
+ * not move.** Passed, the label is read first, then the figure with its unit,
+ * then the delta and the hint. It is for the surface the paragraph above argues
+ * against as a use for this Component on its own and that a card grid is in
+ * fact: a set of tiles a reader scans by name, where a long delta in the
+ * caller's words between the figure and the name leaves every name to be read
+ * last and at its own height. `Stats01` passes it on every tile it draws. The
+ * cost is stated with the prop: the figure lands second, behind its name, so
+ * the headline reading above belongs to the default and stays there. What does
+ * not change in either order is any slot, any class, or the delta's derivation
+ * from its sign: the tabular change below applies in both orders alike.
  *
  * **The direction is derived, never declared.** See `MetricDelta`. A Metric that
  * took a `direction` beside the number would be able to draw a rising mark on a
@@ -119,6 +153,17 @@ export interface MetricProps extends Omit<ComponentProps<'div'>, 'children'> {
  * figure the consumer composed out of several parts, and setting that in mono
  * would put a machine face on a sentence.
  *
+ * **The value carries no tabular figures, and the delta keeps them.** At the
+ * size the value is set at, the tabular feature draws a slashed zero, and a
+ * slashed zero at display size reads as a struck-through digit rather than as
+ * part of a reading: a figure such as `$48,120` looks corrected, not counted.
+ * The delta is set two steps down the scale, where lining its digits up still
+ * pays and no glyph is large enough to read as a deletion, so it keeps the
+ * feature. The cost lands on a composed value in the interface face, whose
+ * digits are no longer held to one width as the figure changes; a string value
+ * is already in the mono face and loses nothing. A caller who needs aligned
+ * readings in a column is looking for a table rather than for this.
+ *
  * **Prism formats only the delta, and the fallback is the bare number.** The
  * figure is a node and the unit is a node, so the only number this Component
  * prints is the delta, and it prints it with the caller's formatter when there is
@@ -139,6 +184,7 @@ function Metric({
   delta,
   deltaFormat,
   hint,
+  labelFirst = false,
   ...props
 }: MetricProps) {
   // A delta that is not a finite number is dropped rather than printed, because
@@ -147,48 +193,71 @@ function Metric({
   const shown = typeof delta === 'number' && Number.isFinite(delta) ? delta : undefined
   const read = deltaFormat ?? ((change: number) => String(change))
 
-  return (
-    <div data-slot="metric" className={cn('flex w-full flex-col', className)} {...props}>
-      <div data-slot="metric-figure" className="flex flex-wrap items-baseline gap-x-2">
-        <span
-          data-slot="metric-value"
-          className={cn(
-            'text-2xl font-semibold tracking-tight tabular-nums',
-            // A string is a machine-readable reading, and the mono stack is what
-            // this system annotates one with. A node is a composed figure and
-            // stays in the interface face.
-            typeof value === 'string' && 'font-mono',
-          )}
-        >
-          {value}
-        </span>
-        {unit === undefined ? null : (
-          <span data-slot="metric-unit" className="text-muted-foreground text-sm font-medium">
-            {unit}
-          </span>
+  // Each line is composed once and placed in one of two orders below, so the
+  // two readings carry identical slots and classes and differ only in the
+  // sequence a reader meets them in. The value carries no tabular feature: at
+  // this size its slashed zero reads as a struck-through digit. See the JSDoc.
+  const figure = (
+    <div data-slot="metric-figure" className="flex flex-wrap items-baseline gap-x-2">
+      <span
+        data-slot="metric-value"
+        className={cn(
+          'text-2xl font-semibold tracking-tight',
+          // A string is a machine-readable reading, and the mono stack is what
+          // this system annotates one with. A node is a composed figure and
+          // stays in the interface face.
+          typeof value === 'string' && 'font-mono',
         )}
-      </div>
-
-      {shown === undefined ? null : (
-        <span
-          data-slot="metric-delta"
-          className="text-muted-foreground mt-1 flex items-baseline gap-1 text-sm tabular-nums"
-        >
-          {shown === 0 ? null : (
-            <span data-slot="metric-delta-mark">{shown > 0 ? RISING : FALLING}</span>
-          )}
-          {read(shown)}
+      >
+        {value}
+      </span>
+      {unit === undefined ? null : (
+        <span data-slot="metric-unit" className="text-muted-foreground text-sm font-medium">
+          {unit}
         </span>
       )}
-
-      <span data-slot="metric-label" className="text-muted-foreground text-sm font-medium">
-        {label}
+    </div>
+  )
+  const deltaLine =
+    shown === undefined ? null : (
+      <span
+        data-slot="metric-delta"
+        className="text-muted-foreground mt-1 flex items-baseline gap-1 text-sm tabular-nums"
+      >
+        {shown === 0 ? null : (
+          <span data-slot="metric-delta-mark">{shown > 0 ? RISING : FALLING}</span>
+        )}
+        {read(shown)}
       </span>
+    )
+  const labelLine = (
+    <span data-slot="metric-label" className="text-muted-foreground text-sm font-medium">
+      {label}
+    </span>
+  )
+  const hintLine =
+    hint === undefined ? null : (
+      <span data-slot="metric-hint" className="text-muted-foreground text-xs">
+        {hint}
+      </span>
+    )
 
-      {hint === undefined ? null : (
-        <span data-slot="metric-hint" className="text-muted-foreground text-xs">
-          {hint}
-        </span>
+  return (
+    <div data-slot="metric" className={cn('flex w-full flex-col', className)} {...props}>
+      {labelFirst ? (
+        <>
+          {labelLine}
+          {figure}
+          {deltaLine}
+          {hintLine}
+        </>
+      ) : (
+        <>
+          {figure}
+          {deltaLine}
+          {labelLine}
+          {hintLine}
+        </>
       )}
     </div>
   )

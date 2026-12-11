@@ -26,6 +26,10 @@ import Link from 'next/link'
  * The number is in the mono face for the reason `ItemGrid` uses it: it is a
  * number about a build rather than a word about the system. It is at reduced
  * opacity inside the pill so the label stays the thing a reader reads first.
+ *
+ * **No option prefetches.** Every option is the same route under a different
+ * query, so a prefetch per option would fetch the one Section index once per
+ * category before the reader has filtered by any of them.
  */
 export function CategoryNav({
   segment,
@@ -44,6 +48,7 @@ export function CategoryNav({
   const option = (href: string, label: string, count: number) => (
     <Link
       href={href}
+      prefetch={false}
       className="text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-ring flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
     >
       {label}

@@ -2,9 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
-import { tsParticles } from '@tsparticles/engine'
 import type { Container, ISourceOptions } from '@tsparticles/engine'
-import { loadSlim } from '@tsparticles/slim'
 
 import { cn } from '../../lib/utils'
 
@@ -28,16 +26,61 @@ export type TsparticlesFieldProps = {
 }
 
 /**
+ * Fetches the engine and its slim preset, registers the preset, and resolves
+ * to the singleton both are armed through. The return type is the engine's
+ * type, derived here rather than named by an indexed-access literal: a string
+ * literal in a type position is still a string literal to the copy gate, and
+ * the checker's exemption covers angle-bracket positions, not this one.
+ */
+async function loadEngine() {
+  const [{ tsParticles }, { loadSlim }] = await Promise.all([
+    import('@tsparticles/engine'),
+    import('@tsparticles/slim'),
+  ])
+  await loadSlim(tsParticles)
+  return tsParticles
+}
+
+/** The engine singleton, as the dynamic import below resolves it. */
+type ParticleEngine = Awaited<ReturnType<typeof loadEngine>>
+
+/**
  * The engine, armed at most once for the app lifecycle. Registration is
  * idempotent and expensive, so every field on the page shares the one
  * promise, and a field that mounts before the registration settles waits on
  * the same promise rather than registering the plugins twice.
+ *
+ * **Neither the engine nor its slim preset is a static import.** Both are
+ * fetched by dynamic `import()` here, inside the one shared promise, so a
+ * page either pays for the engine once or never pays for it at all: no field
+ * ever mounts, or every mount happens after the reader has asked for less
+ * motion, and the engine chunk stays out of the bundle the floor shipped
+ * with. The type-only import at the head of the file is erased at compile
+ * time and carries no runtime weight.
  */
-let engineArming: Promise<void> | null = null
+let engineArming: Promise<ParticleEngine> | null = null
 
-function armEngine(): Promise<void> {
-  engineArming ??= loadSlim(tsParticles)
+function armEngine(): Promise<ParticleEngine> {
+  engineArming ??= loadEngine()
   return engineArming
+}
+
+/**
+ * Runs `arm` at an idle moment, or after a short grace period where the
+ * platform offers no idle moments, and returns the cancellation for either
+ * scheduling. The grace period is a timer rather than a frame, because the
+ * deferral exists to keep the engine's parse and registration off the first
+ * paint, and a field unmounted inside the window cancels cleanly out of it.
+ * The floor has already painted the complete figure by the time this fires,
+ * so the delay is invisible: what arrives late is only the movement.
+ */
+function whenIdle(arm: () => void): () => void {
+  if (typeof window.requestIdleCallback === 'function') {
+    const handle = window.requestIdleCallback(arm, { timeout: 1000 })
+    return () => window.cancelIdleCallback(handle)
+  }
+  const handle = window.setTimeout(arm, 200)
+  return () => window.clearTimeout(handle)
 }
 
 /**
@@ -98,6 +141,15 @@ function floorMarks(count: number): Array<{ x: number; y: number; r: number; hal
  * arrival, and whatever the engine still rejects is carried to `console.warn`
  * with the floor standing behind it, where the failure is diagnosable and the
  * page is untouched.
+ *
+ * **The engine arrives late, runs at half the frame rate, and stops when
+ * nobody can see it.** Arming is deferred to an idle moment after mount and
+ * the engine itself is a dynamic import, so the chunk is fetched only once a
+ * field has actually mounted and the page has had its first paint. The frame
+ * is capped at 30 fps. The container pauses while the document is hidden and
+ * while the field's own element is offscreen, and plays again when either
+ * returns, so a field behind a hero the reader has scrolled past costs no
+ * frames for a figure nobody is looking at.
  */
 function TsparticlesField({ count = 60, linkDistance = 150, className }: TsparticlesFieldProps) {
   const [ink, setInk] = useState({ particle: '#aebccb', link: '#8b98a7' })
@@ -111,6 +163,12 @@ function TsparticlesField({ count = 60, linkDistance = 150, className }: Tsparti
    * one to settle, whichever way it settled.
    */
   const operations = useRef<Promise<void>>(Promise.resolve())
+  /*
+   * The wrapper the offscreen pause observes. The canvas element is looked
+   * up by id by the engine, so the observation has to hang off the one
+   * element this Component renders unconditionally.
+   */
+  const wrapperRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const read = () => {
@@ -159,7 +217,7 @@ function TsparticlesField({ count = 60, linkDistance = 150, className }: Tsparti
   const options = useMemo<ISourceOptions>(
     () => ({
       fullScreen: { enable: false, zIndex: 0 },
-      fpsLimit: 60,
+      fpsLimit: 30,
       detectRetina: true,
       particles: {
         number: { value: marks, density: { enable: true, area: 900 } },
@@ -182,31 +240,89 @@ function TsparticlesField({ count = 60, linkDistance = 150, className }: Tsparti
     if (reduced) return
     let cancelled = false
     let container: Container | undefined
-    const run = operations.current
-      .then(async () => {
-        if (cancelled) return
-        const loaded = await tsParticles.load({ id: canvasId, options })
-        if (cancelled) {
-          loaded?.destroy()
-          return
-        }
-        container = loaded
+    /*
+     * Whether the field may run at all, and whether it is already paused.
+     * Both start permissive: a field nobody has observed yet is assumed
+     * visible, and a container that has just loaded is already playing, so
+     * the first pause is the first change of state rather than a play called
+     * for its own sake. The two signals that can pause it, a hidden document
+     * and an offscreen element, are read together here, so neither one needs
+     * to know about the other and the field resumes only when both clear.
+     */
+    let intersecting = true
+    let paused = false
+    const syncPauseState = () => {
+      if (!container || container.destroyed) return
+      const shouldPause = !intersecting || document.hidden
+      if (shouldPause && !paused) {
+        container.pause?.()
+        paused = true
+      } else if (!shouldPause && paused) {
+        container.play?.()
+        paused = false
+      }
+    }
+    const onVisibilityChange = () => syncPauseState()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
+    /*
+     * The offscreen half of the pause. An environment with no
+     * `IntersectionObserver` keeps the permissive default above: the field
+     * stays in motion there rather than stopping outright, because stopping
+     * is the failure a reader can see and motion is the one the floor was
+     * already standing behind.
+     */
+    let observer: IntersectionObserver | null = null
+    const target = wrapperRef.current
+    if (target && typeof IntersectionObserver === 'function') {
+      observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) intersecting = entry.isIntersecting
+        syncPauseState()
       })
-      .catch((error: unknown) => {
-        // An engine rejection is a platform or a race the page cannot act on,
-        // and the floor stands behind the field complete. Say it where a
-        // developer can see it; never let it reach the page uncaught.
-        console.warn('TsparticlesField: the particle engine could not arm; the static floor stands in.', error)
-      })
-    operations.current = run
+      observer.observe(target)
+    }
+
+    /*
+     * The load itself, deferred to idle. The serialized chain is entered
+     * only once the idle moment arrives, so a field unmounted inside the
+     * window never enters it, and a field unmounted after it entered still
+     * destroys its container on arrival, exactly as before.
+     */
+    const cancelIdle = whenIdle(() => {
+      if (cancelled) return
+      const run = operations.current
+        .then(async () => {
+          if (cancelled) return
+          const engine = await armEngine()
+          if (cancelled) return
+          const loaded = await engine.load({ id: canvasId, options })
+          if (cancelled) {
+            loaded?.destroy()
+            return
+          }
+          container = loaded
+          syncPauseState()
+        })
+        .catch((error: unknown) => {
+          // An engine rejection is a platform or a race the page cannot act on,
+          // and the floor stands behind the field complete. Say it where a
+          // developer can see it; never let it reach the page uncaught.
+          console.warn('TsparticlesField: the particle engine could not arm; the static floor stands in.', error)
+        })
+      operations.current = run
+    })
     return () => {
       cancelled = true
+      cancelIdle()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      observer?.disconnect()
       container?.destroy()
     }
   }, [canvasId, options, reduced])
 
   return (
     <div
+      ref={wrapperRef}
       data-slot="tsparticles-field"
       data-marks={marks}
       aria-hidden

@@ -12,10 +12,16 @@ import themes from '@nanisoft/prism-tokens/dist/themes.json'
  * about a design system are indistinguishable from words about any product. The
  * claim this band makes is checkable by looking at it: one card per pack, each
  * one drawing a miniature page in the pack's own compiled values, in the same
- * markup, with nothing selected and no JavaScript involved. The figure carries
- * the four axes a boundary re-points at once: the primary on the mark and the
- * button, the ink at its veil steps, the chart scale on the bars, and the
- * corner radius spent on every chip.
+ * markup, with nothing selected and no JavaScript involved. The figure spends
+ * only the axes a boundary re-points at a size a reader can separate at a
+ * glance: the primary as a filled nav block and a solid button chip, the
+ * `primary-foreground` ink as the wordless block on that fill, an `accent`
+ * surface row, the primary again at the `veil-light` step inside it, the
+ * foreground ink lines, and the corner radius spent on every chip. The chart
+ * scale is deliberately not spent here: `chart-2`, `chart-3` and `chart-5`
+ * emit the same value in every pack in both modes, and only `chart-1` follows
+ * the pack, so a bar chart in the scale showed mostly the same bars eight
+ * times and argued one axis of an eight-way claim.
  *
  * **The base pack is on this band, and it is the honest entry.** `themes.json`
  * carries the pastels only; `default` is the absence of a `data-pack`
@@ -110,15 +116,23 @@ export function PackBand({
                 The swatch is a page, not two bars. A pack re-points colour AND
                 corner radius beneath its boundary, and two full-width bars can
                 show the first of those and nothing else, so eight near-identical
-                rectangles argued one axis of an eight-way claim. The figure
-                below is a miniature of the page a consumer ships, drawn from the
-                same reads a real page makes: a mark dot and a button chip in the
-                pack's primary, headline and nav readouts in the pack's own ink
-                at the veil steps, and a four-bar chart in the pack's own chart
-                scale. Every corner on it is spent from a pack-relative radius
-                utility, which is the half of a boundary the bars could not show:
-                Base at 0.5rem and Gold at 1rem draw visibly different corners on
-                the same markup, which is the contract this band exists to prove.
+                rectangles argued one axis of an eight-way claim. The first
+                miniature this band shipped spent most of its area on a chart in
+                `chart-1` to `chart-4`, and the measurement behind this rebuild
+                is that `chart-2`, `chart-3` and `chart-5` carry one value in
+                every pack: the bars were the same bars eight times, and only the
+                small dot and button chip changed. The figure below therefore
+                spends its area on the roles that do move, at a larger scale: a
+                filled primary nav block carrying its wordless
+                `primary-foreground` block, headline and nav readouts in the
+                pack's own foreground ink, an `accent` surface row with the
+                primary spent again at the `veil-light` step inside it, and a
+                solid primary button chip, also carrying its
+                `primary-foreground` block, beside an `accent` chip. Every corner
+                on it is spent from a pack-relative radius utility, which is the
+                half of a boundary the bars could not show: Base at 0.5rem and
+                Gold at 1rem draw visibly different corners on the same markup,
+                which is the contract this band exists to prove.
 
                 It is a readout, and it says so: `aria-hidden` on the figure,
                 because the pack's name and radius below it are the accessible
@@ -126,23 +140,29 @@ export function PackBand({
               */}
               <div
                 aria-hidden="true"
-                className="bg-background border-border flex flex-col gap-1.5 rounded-md border p-2"
+                className="bg-background border-border flex flex-col gap-2.5 rounded-md border p-3"
               >
-                <div className="flex items-center gap-1">
-                  <span className="bg-primary size-1.5 rounded-full" />
-                  <span className="bg-foreground/25 h-1 w-5 rounded-full" />
-                  <span className="bg-foreground/25 h-1 w-4 rounded-full" />
-                  <span className="bg-primary ms-auto h-2.5 w-6 rounded-sm" />
+                <div className="flex items-center gap-1.5">
+                  <span className="bg-primary text-primary-foreground flex h-5 w-9 items-center justify-center rounded-sm">
+                    <span className="bg-primary-foreground h-1 w-4 rounded-full" />
+                  </span>
+                  <span className="bg-foreground/60 h-1.5 w-6 rounded-full" />
+                  <span className="bg-foreground/30 h-1.5 w-5 rounded-full" />
+                  <span className="bg-foreground/30 h-1.5 w-4 rounded-full" />
                 </div>
-                <div className="flex flex-col gap-1">
-                  <span className="bg-foreground/70 h-1.5 w-3/4 rounded-full" />
-                  <span className="bg-foreground/25 h-1 w-1/2 rounded-full" />
+                <div className="flex flex-col gap-1.5 pt-0.5">
+                  <span className="bg-foreground/75 h-2 w-4/5 rounded-full" />
+                  <span className="bg-foreground/35 h-1.5 w-3/5 rounded-full" />
                 </div>
-                <div className="flex items-end gap-1 pt-0.5">
-                  <span className="bg-chart-1 h-3 flex-1 rounded-sm" />
-                  <span className="bg-chart-2 h-5 flex-1 rounded-sm" />
-                  <span className="bg-chart-3 h-4 flex-1 rounded-sm" />
-                  <span className="bg-chart-4 h-6 flex-1 rounded-sm" />
+                <div className="bg-accent flex items-center gap-2 rounded-md p-2">
+                  <span className="bg-primary/(--veil-light) h-4 flex-1 rounded-sm" />
+                  <span className="bg-foreground/50 h-1.5 w-8 rounded-full" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="bg-primary text-primary-foreground flex h-7 w-20 items-center justify-center rounded-md">
+                    <span className="bg-primary-foreground h-1.5 w-10 rounded-full" />
+                  </span>
+                  <span className="bg-accent h-7 flex-1 rounded-md" />
                 </div>
               </div>
               <div className="flex flex-col gap-0.5">

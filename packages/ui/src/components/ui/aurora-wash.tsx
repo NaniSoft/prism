@@ -38,10 +38,22 @@ const rem = (value: number) => `${value}rem`
  * are drawn: the primary leading, a series colour answering, a quieter third
  * holding the middle. `subtle` is the same ladder one rung down, so the figure
  * keeps its shape and loses one measure of presence.
+ *
+ * The ladder moved one rung up because light mode measured washed-out: at the
+ * old steps the ground read as a tint somebody had forgotten to commit, and
+ * the fix is a step on the named scale rather than an alpha at a call site, so
+ * `subtle` now carries the steps `present` carried before and `present` sits
+ * one rung above them. The leading plane's rung above `light` is `quiet`, the
+ * next step of the ascending ladder; the step after that, `glass`, is two
+ * rungs up at 72% and is the scrolled bar's step, so it is not a plane step
+ * however present the figure wants to be. No contrast gate moves with this:
+ * the wash is decorative, `aria-hidden` and behind its content in the ground
+ * layer, no text sits on a plane, and the gates measure token pairs rather
+ * than a composite nobody authored as a pair.
  */
 const VEILS = {
-  present: ['bg-primary/(--veil-light)', 'bg-chart-2/(--veil-soft)', 'bg-chart-4/(--veil-whisper)'],
-  subtle: ['bg-primary/(--veil-soft)', 'bg-chart-2/(--veil-whisper)', 'bg-chart-4/(--veil-faint)'],
+  present: ['bg-primary/(--veil-quiet)', 'bg-chart-2/(--veil-light)', 'bg-chart-4/(--veil-soft)'],
+  subtle: ['bg-primary/(--veil-light)', 'bg-chart-2/(--veil-soft)', 'bg-chart-4/(--veil-whisper)'],
 } as const
 
 /**
@@ -83,7 +95,10 @@ function AuroraWash({ intensity = 'present', className }: AuroraWashProps) {
     <div
       data-slot="aurora-wash"
       aria-hidden
-      className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)}
+      className={cn(
+        'pointer-events-none absolute inset-0 overflow-hidden mask-t-from-90% mask-b-from-75% mask-l-from-95% mask-r-from-95%',
+        className,
+      )}
     >
       {/*
        * Three planes: the primary leading from the top start side, a series
@@ -97,6 +112,17 @@ function AuroraWash({ intensity = 'present', className }: AuroraWashProps) {
        * straight bottom of the leading plane reads as a band in the middle of
        * a quiet surface. The mask is a tenth of the plane, so the feather
        * grows with the plane and the edge dissolves at every scale.
+       *
+       * The root feathers the container edges the same way, and for the
+       * reason a plane's own feather cannot answer: when the wash is used
+       * in-column, as the console uses it inside the column its reader works
+       * in rather than across the page ground, the root's hard clip is the
+       * rectangle the reader sees, a seam with a corner where the light stops
+       * because the column does. The root mask fades its last tenth at the
+       * top, its last quarter at the foot and its last twentieth at each side
+       * (Tailwind composes the four directional masks by intersection, the
+       * same variable list the planes' top and bottom masks compose by), so
+       * the wash dissolves at the container edge instead of clipping there.
        */}
       <span
         data-slot="aurora-wash-plane"

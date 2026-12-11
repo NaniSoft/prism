@@ -214,11 +214,12 @@
  *
  * The third kind is an *arrival*: a section a reader scrolled to meets them
  * rather than sitting there all along. It is the one motion that is allowed to
- * begin from an invisible state, and it earns that by being bound to the
- * reader's own scroll position through CSS scroll-driven animations: no script
- * decides when it plays, no timer can play it early, and a browser that does
- * not support the timeline ships no reveal at all rather than a hidden one. The
- * rules for it live with the reveal utilities below and in the third law of
+ * begin from a dimmed state, at partial opacity a reader can still read, and
+ * it earns that by being bound to the reader's own scroll position through CSS
+ * scroll-driven animations: no script decides when it plays, no timer can play
+ * it early, and a browser that does not support the timeline ships no reveal
+ * at all rather than a stranded one.
+ * The rules for it live with the reveal utilities below and in the third law of
  * motion in DESIGN.md.
  *
  * The rules that make this layer safe, and every one of them is a rule a
@@ -237,10 +238,13 @@
  *      Every figure here renders its complete, correct, fully legible form at
  *      first paint; the animation only ever moves something that is already
  *      visible. The reveal layer below is the one exception ever granted, and
- *      it is granted to the reader's own scroll position rather than to a
- *      script: it lives behind a capability check, holds no timeline a browser
- *      does not ship, and collapses to the fully visible form the moment
- *      anything, including reduced motion, declines to run it.
+ *      it is a partial one: its first keyframe is dimmed at readable opacity
+ *      rather than hidden, because a section caught mid-arrival by a stopped
+ *      scroll or a full-page capture is still a section a reader has to read.
+ *      The exception is granted to the reader's own scroll position rather
+ *      than to a script: it lives behind a capability check, holds no timeline
+ *      a browser does not ship, and collapses to the fully visible form the
+ *      moment anything, including reduced motion, declines to run it.
  *
  *   3. **Reduced motion removes the movement, not the figure.** The
  *      `prefers-reduced-motion` block at the foot of this section does not fade
@@ -427,10 +431,22 @@
 
 /*
  * A section arriving. This is the one keyframe in the system whose resting
- * start is invisible, and the conditions under which it is authored are the
- * third law of motion in DESIGN.md: it plays against the reader's own scroll
- * position through a view timeline, it never runs on a clock, and every way of
- * declining to run it leaves the content fully visible.
+ * start is dimmed rather than full, and the conditions under which it is
+ * authored are the third law of motion in DESIGN.md: it plays against the
+ * reader's own scroll position through a view timeline, it never runs on a
+ * clock, and every way of declining to run it leaves the content fully
+ * visible.
+ *
+ * The start is partial opacity rather than invisible, and the measurement is
+ * why. At opacity zero across the old entry range, landing band headings sat
+ * half-faded grey at the fold edge while a reader was still arriving at them,
+ * and in a full-page capture a section caught in that range was not dimmed
+ * but gone: a fully invisible entry read as unloaded content, whatever the
+ * document behind it held. So the first keyframe holds at 0.35, which is
+ * readable at every scroll position the timeline can pause at, including the
+ * ones a capture or a stopped scroll lands on, and the arrival completes
+ * sooner in its range below so a section is never spending most of its entry
+ * below the opacity a heading needs to be read at.
  *
  * The rise is half a rem rather than a screen-height leap for the same reason
  * the first law caps its answers at a blink: an arrival is an acknowledgement
@@ -438,7 +454,7 @@
  */
 @keyframes prism-reveal {
   from {
-    opacity: 0;
+    opacity: 0.35;
     transform: translate3d(0, 0.5rem, 0);
   }
   to {
@@ -574,9 +590,11 @@
    * A scroll-driven animation is safe to author only when the browser that
    * cannot run it declines the whole rule rather than half of it. An animation
    * whose timeline fails to resolve pauses at its first keyframe, and the first
-   * keyframe here is the invisible one: a browser given `animation-timeline`
-   * without support for it would hold every revealed section at opacity zero
-   * for as long as the page lived. The supports check closes that by handing
+   * keyframe here is the dimmed, risen one: a browser given
+   * `animation-timeline` without support for it would hold every revealed
+   * section at partial opacity, offset by its rise, for as long as the page
+   * lived, readable but wrong in the way a stranded state is wrong. The
+   * supports check closes that by handing
    * the whole rule, animation and timeline together, to browsers that can honour
    * both, and to every other browser nothing at all, which is the visible page.
    * The motion gate holds this shape: a reveal or rail selector outside the
@@ -607,19 +625,19 @@
     .prism-reveal {
       animation: prism-reveal linear both;
       animation-timeline: view();
-      animation-range: entry 5% entry 45%;
+      animation-range: entry 0% entry 30%;
     }
 
     .prism-reveal-delay-1 {
-      animation-range: entry 12% entry 52%;
+      animation-range: entry 8% entry 38%;
     }
 
     .prism-reveal-delay-2 {
-      animation-range: entry 20% entry 60%;
+      animation-range: entry 16% entry 46%;
     }
 
     .prism-reveal-delay-3 {
-      animation-range: entry 28% entry 68%;
+      animation-range: entry 24% entry 54%;
     }
   }
 
@@ -652,19 +670,26 @@
    * keeps it legible in every pack and both modes: a gradient that began and
    * ended in a chart colour would hand the reader's legibility to the series
    * palette, whose job is distinctness between series, not contrast against a
-   * ground. The pack's primary and one series colour pass through the middle of
-   * the sweep, so the ink lights up with the page's own hue and settles back to
-   * full contrast at the turn. It is for display ink: the one place it is
-   * authored is a page's largest type, where a moment of a mid-sweep stop is a
-   * large-text contrast question rather than a body-text one.
+   * ground. The pack's brand ink and one series colour pass through the middle
+   * of the sweep, so the ink lights up with the page's own hue and settles back
+   * to full contrast at the turn. The middle stops are `brand-ink` rather than
+   * `primary` by measurement: `primary` is the pack's fill step, a pastel on a
+   * light ground, and a sweep through it read muddy in light mode, all wash
+   * and no hue at the size of a headline. `brand-ink` is the one pack hue
+   * gated as text, at 4.5:1 against the page, a card and the accent surface in
+   * both modes of every pack, so the sweep can carry the hue at full strength
+   * and the ends still settle back to foreground. It is for display ink: the
+   * one place it is authored is a page's largest type, where a moment of a
+   * mid-sweep stop is a large-text contrast question rather than a body-text
+   * one.
    */
   .prism-text-spectrum {
     background-image: linear-gradient(
       90deg,
       var(--foreground),
-      var(--primary),
+      var(--brand-ink),
       var(--chart-2),
-      var(--primary),
+      var(--brand-ink),
       var(--foreground)
     );
     background-size: 200% 100%;

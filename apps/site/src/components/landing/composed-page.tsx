@@ -8,7 +8,10 @@ import themes from '@nanisoft/prism-tokens/dist/themes.json'
 import { InstrumentPanel01 } from '@nanisoft/prism-ui/blocks/instrument-panel-01'
 import { Badge } from '@nanisoft/prism-ui/components/badge'
 import { CtaLink } from '@nanisoft/prism-ui/components/cta-link'
+import { Item } from '@nanisoft/prism-ui/components/item'
+import { Metric } from '@nanisoft/prism-ui/components/metric'
 import { Sparkline } from '@nanisoft/prism-ui/components/sparkline'
+import { Status } from '@nanisoft/prism-ui/components/status'
 
 /**
  * The landing hero's instrument: a small page, composed, wearing the pack you choose.
@@ -33,6 +36,22 @@ import { Sparkline } from '@nanisoft/prism-ui/components/sparkline'
  * and the bar names the pack and its radius in words, which is the cue a reader
  * who cannot see the hue is given.
  *
+ * **The page in the frame is a small dashboard, and every figure in it is the
+ * build's.** Inside the boundary sit two `Metric` readings, a sparkline and two
+ * list rows, all made of published Components and all re-pointed when a dot is
+ * pressed, because a `Badge`, an `info` `Status` dot and a selected `Item` row
+ * each read the pack they sit under. The metrics are read from the same props
+ * the sentence beside the figure is counted from, and their deltas are spelled
+ * out as what they arithmetically are, a count beyond the largest category and
+ * a count above the smallest, because no reading over time is passed to this
+ * figure and a delta that implied movement would be a claim the data does not
+ * make. The rows are read rather than followed: neither carries an `href` and
+ * neither holds a control, so nothing in the dashboard is drawn to look
+ * interactive and then activate to nothing. Client state is still the pack
+ * alone: the metrics and the rows derive from the props and the chosen pack,
+ * and flipping a dot re-skins a believable product surface rather than moving
+ * any figure in it.
+ *
  * **The frame stays in the page's pack and the boundary owns the theme.** The
  * `data-pack` boundary sits on the element with `rounded-none`, and the shape and
  * the border of the frame belong to the page around it, which is the arrangement
@@ -47,6 +66,10 @@ import { Sparkline } from '@nanisoft/prism-ui/components/sparkline'
 export function ComposedPage({ values, count }: { values: readonly number[]; count: number }) {
   const [pack, setPack] = useState<(typeof themes)[number]['id']>('sky')
   const current = themes.find((theme) => theme.id === pack) ?? themes[0]
+  // The two readings the dashboard states beside the total, taken from the same
+  // build array the sparkline draws, so the metrics and the line cannot disagree.
+  const largest = Math.max(...values)
+  const smallest = Math.min(...values)
 
   return (
     <InstrumentPanel01
@@ -109,13 +132,34 @@ export function ComposedPage({ values, count }: { values: readonly number[]; cou
             data-pack={pack}
             className="bg-background flex flex-col gap-4 rounded-none p-4 transition-colors duration-fast ease-out"
           >
-            <Badge>{current.name}</Badge>
+            <div className="flex items-center justify-between gap-3">
+              <Badge>{current.name}</Badge>
+              <Status tone="info" size="sm" label="pack in force" />
+            </div>
 
-            <div className="flex flex-col gap-1">
-              <span className="text-3xl font-semibold tracking-tight tabular-nums">{count}</span>
-              <span className="text-muted-foreground text-sm">
-                components in the catalogue, counted from the build
-              </span>
+            {/*
+              The metric row. Both figures are the build's, read from the props at
+              the top of this Component, and both deltas name the comparison they
+              make in words beside the mark: the total stands beyond the largest
+              category by so many, and the largest stands above the smallest by
+              so many. Neither is a change over a period, because this figure is
+              handed counts and no period, and the wording is what stops the
+              arrow from claiming movement the data does not contain.
+            */}
+            <div className="grid grid-cols-2 gap-4">
+              <Metric
+                value={count}
+                label="components in the catalogue"
+                hint="counted from the build"
+                delta={count - largest}
+                deltaFormat={(change) => `${change} beyond the largest category`}
+              />
+              <Metric
+                value={largest}
+                label="components in the largest category"
+                delta={largest - smallest}
+                deltaFormat={(change) => `${change} above the smallest category`}
+              />
             </div>
 
             <div className="flex flex-col gap-1">
@@ -126,9 +170,45 @@ export function ComposedPage({ values, count }: { values: readonly number[]; cou
                 label="Components by category, counted from the build"
                 values={values}
                 width={420}
-                height={48}
+                height={64}
               />
             </div>
+
+            {/*
+              Two rows under the figures, read rather than followed. The pack row
+              is the selected one, marked in the surface and in its badge, and it
+              states the radius the dots above are currently spending. The
+              catalogue row states where its numbers came from. Neither row
+              carries a destination and neither holds a control: a row a reader
+              can only read is a row, and dressing it as a link would be the dead
+              control this figure refuses elsewhere.
+            */}
+            <ul
+              aria-label="Pack and catalogue"
+              className="border-border divide-border divide-y overflow-hidden rounded-md border"
+            >
+              <li>
+                <Item
+                  entry={{
+                    id: 'pack',
+                    title: `${current.name} pack`,
+                    description: `radius ${current.radius}, through the boundary`,
+                    selected: true,
+                    meta: <Badge>{current.id}</Badge>,
+                  }}
+                />
+              </li>
+              <li>
+                <Item
+                  entry={{
+                    id: 'catalogue',
+                    title: 'Catalogue',
+                    description: 'components by category, counted from the build',
+                    meta: <Status tone="info" size="sm" label="from the build" />,
+                  }}
+                />
+              </li>
+            </ul>
 
             <div>
               <CtaLink href="/foundation/themes" size="sm" className="group">

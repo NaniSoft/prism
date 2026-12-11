@@ -32,6 +32,12 @@ export type RevealProps = {
  * full document. Nothing waits, and nothing can be left waiting by a failed
  * script, because there is no script.
  *
+ * **The entry begins dimmed, never invisible.** A section caught part-way
+ * through its arrival, at the fold edge or in a full-page capture, sits at
+ * partial opacity a reader can still read, rather than at zero, where a fully
+ * invisible entry read as content that had not loaded. No scroll position
+ * leaves a wrapped section unreadable.
+ *
  * **A section that has finished entering is simply present.** The reveal plays
  * across a section's entry and holds at its end; it never runs again, and a
  * section above the fold when the page loads, the hero included, is better

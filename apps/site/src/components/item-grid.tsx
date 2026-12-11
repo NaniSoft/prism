@@ -38,6 +38,11 @@ export type GridItem = {
  * direction and is `aria-hidden`, because the link's own text already says where
  * it goes.
  *
+ * **No row prefetches.** The list holds every Item in a Section, one link per
+ * row, so the router's viewport prefetch would request every destination on an
+ * index page before the reader has chosen one of them. The chosen row still
+ * navigates on click; the unchosen rows cost no requests.
+ *
  * The hairline is under every row rather than between rows, for the reason
  * `Principles` gives: with two columns the border on the first item of each column
  * draws one continuous rule under the filter row, and the second item of each
@@ -59,6 +64,7 @@ export function ItemGrid({ items, empty }: { items: GridItem[]; empty?: string }
         <li key={item.url} className="border-border border-t">
           <Link
             href={item.url}
+            prefetch={false}
             className="group focus-visible:border-ring focus-visible:ring-ring hover:bg-accent/60 -mx-3 flex flex-col gap-1 rounded-md px-3 py-4 focus-visible:ring-[3px] focus-visible:outline-none"
           >
             <span className="flex items-baseline justify-between gap-3">

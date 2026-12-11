@@ -5,6 +5,7 @@ import { ChartCard01 } from '../src/blocks/chart-card-01'
 import { ProjectDashboard01 } from '../src/blocks/project-dashboard-01'
 import { Stats01 } from '../src/blocks/stats-01'
 import { Trend01 } from '../src/blocks/trend-01'
+import { Metric } from '../src/components/ui/metric'
 import type { MetricSpec } from '../src/lib/spec'
 
 /**
@@ -146,5 +147,114 @@ describe('the shared metric specification across the figure owners', () => {
 
     expect(screen.getByRole('heading', { name: 'Delivery' })).toBeTruthy()
     expect(screen.getByText('Runs queued')).toBeTruthy()
+  })
+})
+
+/**
+ * Reading order is a sequence, so it is asserted as one.
+ *
+ * jsdom applies no layout, so the order a reader meets a Metric's lines in is
+ * evidenced by the order the slots appear in the document, which is what
+ * `metricSlots` reads. The slots themselves are the ones every suite above
+ * already queries, so an order change that renamed or dropped a slot fails
+ * here and there together, and an order change that kept them passes both: the
+ * rearrangement is the only thing being held.
+ */
+function metricSlots(container: Element, wanted: readonly string[]): string[] {
+  const found = [...container.querySelectorAll('[data-slot]')].flatMap((element) => {
+    const slot = element.getAttribute('data-slot')
+    return slot === null ? [] : [slot]
+  })
+  return found.filter((slot) => wanted.includes(slot))
+}
+
+/** Every line a fully dressed Metric renders, named so an order reads as a list. */
+const METRIC_LINES = ['metric-label', 'metric-value', 'metric-unit', 'metric-delta', 'metric-hint']
+
+describe('Metric reading order', () => {
+  it('reads the figure first by default, with its unit, its delta, then its name and hint', () => {
+    const { container } = render(
+      <Metric
+        value="$48,120"
+        unit="USD"
+        label="Revenue"
+        delta={6}
+        deltaFormat={() => '6 per cent more than October'}
+        hint="Month to date"
+      />,
+    )
+
+    expect(metricSlots(container, METRIC_LINES)).toEqual([
+      'metric-value',
+      'metric-unit',
+      'metric-delta',
+      'metric-label',
+      'metric-hint',
+    ])
+  })
+
+  it('reads the name first under labelFirst, with the sentence under the figure it describes', () => {
+    const { container } = render(
+      <Metric
+        value="$48,120"
+        unit="USD"
+        label="Revenue"
+        delta={6}
+        deltaFormat={() => '6 per cent more than October'}
+        hint="Month to date"
+        labelFirst
+      />,
+    )
+
+    expect(metricSlots(container, METRIC_LINES)).toEqual([
+      'metric-label',
+      'metric-value',
+      'metric-unit',
+      'metric-delta',
+      'metric-hint',
+    ])
+  })
+
+  it('sets the value without the tabular feature and the delta with it, and a string value stays mono', () => {
+    const { container } = render(
+      <Metric value="1,204" label="Orders" delta={4} deltaFormat={() => '4 per cent more'} />,
+    )
+
+    const value = container.querySelector('[data-slot="metric-value"]')
+    const delta = container.querySelector('[data-slot="metric-delta"]')
+    // The slashed zero the tabular feature draws at display size is the defect
+    // this asserts against, so both halves are named: absent on the figure,
+    // present on the line under it.
+    expect(value?.className).not.toContain('tabular-nums')
+    expect(value?.className).toContain('font-mono')
+    expect(delta?.className).toContain('tabular-nums')
+  })
+
+  it('Stats01 reads every tile name first, so a long delta sits under its figure rather than over its name', () => {
+    const { container } = render(<Stats01 stats={[FULL]} />)
+
+    expect(metricSlots(container, METRIC_LINES)).toEqual([
+      'metric-label',
+      'metric-value',
+      'metric-delta',
+      'metric-hint',
+    ])
+  })
+
+  it('Stats01 centres its heading by default and keeps it flush left under headingAlign start', () => {
+    const centred = render(<Stats01 title="Delivery" stats={[BARE]} />)
+    const centredWrapper =
+      screen.getByRole('heading', { name: 'Delivery' }).parentElement?.className
+    expect(centredWrapper).toContain('items-center')
+    expect(centredWrapper).toContain('text-center')
+    centred.unmount()
+
+    render(<Stats01 title="Delivery" headingAlign="start" stats={[BARE]} />)
+    const startWrapper =
+      screen.getByRole('heading', { name: 'Delivery' }).parentElement?.className
+    expect(startWrapper).toContain('items-start')
+    expect(startWrapper).toContain('text-left')
+    expect(startWrapper).not.toContain('items-center')
+    expect(startWrapper).not.toContain('text-center')
   })
 })

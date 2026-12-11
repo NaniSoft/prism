@@ -36,11 +36,13 @@ export function EditorialPrism() {
       <defs>
         <linearGradient id="prism-beam" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
-          <stop offset="50%" stopColor="currentColor" stopOpacity="0.5" />
+          <stop offset="50%" stopColor="currentColor" stopOpacity="0.85" />
           <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
         <linearGradient id="prism-body" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="0.22" />
+          {/* The glass takes a faint primary tint at its first stop, so the body reads as the pack's glass rather than as grey line work. */}
+          <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.28" />
+          <stop offset="55%" stopColor="currentColor" stopOpacity="0.08" />
           <stop offset="100%" stopColor="currentColor" stopOpacity="0.03" />
         </linearGradient>
       </defs>
@@ -52,6 +54,39 @@ export function EditorialPrism() {
         <circle cx="600" cy="338" r="204" strokeDasharray="6 10" />
         <circle cx="600" cy="338" r="132" strokeDasharray="3 8" />
         <path d="M 60 338 H 1140" strokeDasharray="2 14" />
+      </g>
+
+      {/*
+        The soft filled fan under the spectrum strokes. Each wedge is filled in
+        the same chart role as the stroke that bounds it, at a low opacity, and
+        the wedges are drawn before the glass below so the prism covers the
+        refraction point they share and the colour appears to issue from inside
+        it. The strokes are drawn after the glass and keep the edges, so the fan
+        reads as filled light with its rays named rather than as five bare lines.
+        Every fill is a chart token read through the cascade, so the fan moves
+        with the pack exactly as the strokes do.
+      */}
+      <g stroke="none">
+        <polygon
+          points="620,338 1160,100 1160,210"
+          style={{ fill: 'var(--chart-1)' }}
+          fillOpacity="0.14"
+        />
+        <polygon
+          points="620,338 1160,210 1160,338"
+          style={{ fill: 'var(--chart-2)' }}
+          fillOpacity="0.14"
+        />
+        <polygon
+          points="620,338 1160,338 1160,466"
+          style={{ fill: 'var(--chart-3)' }}
+          fillOpacity="0.14"
+        />
+        <polygon
+          points="620,338 1160,466 1160,576"
+          style={{ fill: 'var(--chart-4)' }}
+          fillOpacity="0.14"
+        />
       </g>
 
       <path
@@ -77,7 +112,7 @@ export function EditorialPrism() {
         className="text-foreground"
       />
 
-      <g strokeWidth="3" fill="none" strokeLinecap="round">
+      <g strokeWidth="4" fill="none" strokeLinecap="round">
         <path d="M 610 300 L 1160 100" style={{ stroke: 'var(--chart-1)' }} />
         <path d="M 622 318 L 1160 210" style={{ stroke: 'var(--chart-2)' }} />
         <path d="M 630 338 L 1160 338" style={{ stroke: 'var(--chart-3)' }} />
